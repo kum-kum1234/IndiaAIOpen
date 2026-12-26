@@ -11,9 +11,13 @@ function Header() {
   const { user, logout } = useAuth();
   return (
     <header className="app-header">
-      <Link to="/" className="logo">Krik<span>buzz</span> Live</Link>
+      <Link to="/" className="logo">
+        <span className="ball-icon" aria-hidden />
+        Krik<span>buzz</span> Live
+      </Link>
       <nav className="nav-links desktop-only" aria-label="Main">
         <NavLink to="/" end>Matches</NavLink>
+        <NavLink to="/matches/demo">Match Centre</NavLink>
         {user?.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
         {user ? (
           <>
@@ -31,13 +35,25 @@ function Header() {
   );
 }
 
+const NAV_ICONS: Record<string, string> = {
+  Home: "⌂", Match: "🏏", Profile: "👤", Login: "→",
+};
+
 function BottomNav() {
   const { user } = useAuth();
+  const items = [
+    { to: "/", label: "Home", end: true },
+    { to: "/matches/demo", label: "Match", end: false },
+    { to: user ? "/profile" : "/login", label: user ? "Profile" : "Login", end: false },
+  ];
   return (
     <nav className="bottom-nav" aria-label="Mobile">
-      <NavLink to="/" end>Home</NavLink>
-      <NavLink to="/matches/demo">Match</NavLink>
-      <NavLink to={user ? "/profile" : "/login"}>{user ? "Profile" : "Login"}</NavLink>
+      {items.map((i) => (
+        <NavLink key={i.to} to={i.to} end={i.end}>
+          <span aria-hidden style={{ fontSize: "1.05rem" }}>{NAV_ICONS[i.label]}</span>
+          {i.label}
+        </NavLink>
+      ))}
     </nav>
   );
 }

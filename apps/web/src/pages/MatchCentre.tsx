@@ -222,56 +222,59 @@ export default function MatchCentre() {
 
   return (
     <div className="container">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-        <h1 style={{ margin: "0.5rem 0" }}>
-          {detail ? `${detail.teamA} vs ${detail.teamB}` : "Match centre"}
-        </h1>
+      <div className="match-head">
+        <div>
+          <h1>
+            {detail ? `${detail.teamA} vs ${detail.teamB}` : "Match centre"}
+          </h1>
+          {detail && <p className="match-sub">{detail.title} · Innings {detail.currentInnings}</p>}
+        </div>
         <span className={`status-pill ${status === "live" ? "live" : status === "reconnecting" ? "reconnecting" : ""}`} aria-live="polite">
           <span className={`live-dot ${status === "live" ? "" : "idle"}`} aria-hidden />
           {connLabel[status]}
         </span>
       </div>
-      {detail && <p style={{ color: "var(--muted)", marginTop: 0 }}>{detail.title} · Innings {detail.currentInnings}</p>}
 
       <div className="card" aria-live="polite">
         <div className="scoreboard">
-          <div>
-            <div className="score-big">
-              {score}<span style={{ fontSize: "1.2rem", color: "var(--muted)" }}>/ {wickets}</span>
-            </div>
-            <div className="score-sub">
-              {battingTeam} · {oversLabel(legalBalls)} ov
-            </div>
+          <div className={`team-panel ${battingTeam === detail?.teamA ? "batting" : ""}`}>
+            <div className="tname">{battingTeam ?? detail?.teamA}</div>
+            <div className="tscore">{score}<span style={{ fontSize: "1.3rem", color: "var(--muted)" }}>/ {wickets}</span></div>
+            <div className="tsub">batting · Inn {detail?.currentInnings ?? 1}</div>
           </div>
-          <div>
-            <div className="score-sub">Overs</div>
-            <div className="score-big" style={{ fontSize: "1.6rem" }}>{oversLabel(legalBalls)}</div>
+          <div className="vs-divider">VS</div>
+          <div className="team-panel">
+            <div className="tname">{bowlingTeam ?? detail?.teamB}</div>
+            <div className="tsub" style={{ marginTop: "0.9rem" }}>bowling</div>
           </div>
-          <div>
-            <div className="score-sub">Run rate</div>
-            <div className="score-big" style={{ fontSize: "1.6rem" }}>{rr ?? "—"}</div>
+          <div className="stat-box">
+            <div className="sv">{oversLabel(legalBalls)}</div>
+            <div className="sl">Overs</div>
           </div>
-          {target != null && (
-            <div>
-              <div className="score-sub">Target {target} · Need {runsRequired}</div>
-              <div className="score-sub">Bowling: {bowlingTeam}</div>
-            </div>
-          )}
+          <div className="stat-box">
+            <div className="sv">{rr ?? "—"}</div>
+            <div className="sl">Run rate</div>
+          </div>
         </div>
+        {target != null && (
+          <div className="target-box">
+            🎯 Target {target} · Need {runsRequired} off {Math.max(0, (detail?.oversPerInnings ?? 0) * 6 - legalBalls)} balls
+          </div>
+        )}
       </div>
 
-      {/* Recent balls strip */}
-      <div className="card" aria-label="Recent balls">
-        <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
-          {feed.slice(-12).map((b) => (
-            <span
-              key={b.seq}
-              className={`badge ${b.wicket ? "wkt" : b.runsOffBat === 4 ? "four" : b.runsOffBat === 6 ? "six" : (b.extraType && b.extraType !== "none") ? "extra" : ""}`}
-              title={`${b.over}.${b.ball} · ${b.totalRuns} run${b.totalRuns === 1 ? "" : "s"}${b.wicket ? " · wicket" : ""}`}
-            >
-              {b.over}.{b.ball} {ballLabel(b)}
-            </span>
-          ))}
+      {/* Wagon wheel — last 12 deliveries */}
+      <div className="card" aria-label="Recent deliveries">
+        <div className="wagon">
+          {feed.slice(-12).map((b) => {
+            const cls = b.wicket ? "wicket" : b.runsOffBat === 4 ? "four" : b.runsOffBat === 6 ? "six" : b.runsOffBat === 0 && b.extras === 0 ? "dot" : (b.extraType && b.extraType !== "none") ? "extra" : "";
+            return (
+              <span key={b.seq} className={`wagon-ball ${cls}`} title={`${b.over}.${b.ball} · ${b.totalRuns} run${b.totalRuns === 1 ? "" : "s"}${b.wicket ? " · wicket" : ""}`}>
+                <span className="r">{b.wicket ? "W" : b.runsOffBat === 4 ? "4" : b.runsOffBat === 6 ? "6" : b.totalRuns === 0 && b.extras > 0 ? "·" : b.totalRuns}</span>
+                {b.over}.{b.ball}
+              </span>
+            );
+          })}
           {feed.length === 0 && <span style={{ color: "var(--muted)" }}>Waiting for first ball…</span>}
         </div>
       </div>
@@ -293,7 +296,7 @@ export default function MatchCentre() {
         <div className="card">
           <h2 style={{ marginTop: 0 }}>Ball-by-ball</h2>
           {feed.length === 0 && <div className="empty-box">No deliveries yet — the match is about to begin.</div>}
-          <div role="log" aria-label="Ball feed">
+          <div className="feed" role="log" aria-label="Ball feed">
             {[...feed].reverse().map((b) => (
               <div key={b.seq} className={`ball-row ${b.wicket ? "wicket" : b.runsOffBat === 4 || b.runsOffBat === 6 ? "boundary" : (b.extraType && b.extraType !== "none") ? "extra" : ""}`}>
                 <span className="over-label">{b.over}.{b.ball}</span>
@@ -325,11 +328,14 @@ export default function MatchCentre() {
             </p>
             {overStarted || myPredForWindow ? (
               <div>
-                <p>
-                  {myPredForWindow
-                    ? `Your prediction: ${myPredForWindow.bucket}${myPredForWindow.status === "scored" ? ` · ${myPredForWindow.points} pts` : " (pending)"}`
-                    : "Predictions locked — this over has started."}
-                </p>
+                {myPredForWindow ? (
+                  <p>
+                    Your prediction: <strong>{myPredForWindow.bucket}</strong>
+                    {myPredForWindow.status === "scored" ? ` · ${myPredForWindow.points} pts` : " · pending"}
+                  </p>
+                ) : (
+                  <span className="lock-banner">🔒 Predictions locked — this over has started.</span>
+                )}
               </div>
             ) : user ? (
               <form onSubmit={submitPrediction}>
@@ -384,7 +390,7 @@ export default function MatchCentre() {
               </thead>
               <tbody>
                 {leaderboard.map((e) => (
-                  <tr key={e.userId} className={e.userId === user?.id ? "me" : ""}>
+                  <tr key={e.userId} className={`${e.userId === user?.id ? "me" : ""} ${e.rank === 1 ? "rank-1" : ""}`}>
                     <td>{e.rank}</td>
                     <td>{e.name}{e.userId === user?.id ? " (you)" : ""}</td>
                     <td>{e.points}</td>
