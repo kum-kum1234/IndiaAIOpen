@@ -1,4 +1,5 @@
 import { getToken } from "./session";
+import { API_BASE } from "./config";
 
 export class ApiError extends Error {
   constructor(
@@ -19,7 +20,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const res = await fetch(`/api${path}`, { ...init, headers });
+  const res = await fetch(`${API_BASE}/api${path}`, { ...init, headers });
   const body = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
     const err = body?.error ?? {};

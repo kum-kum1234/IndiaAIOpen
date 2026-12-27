@@ -87,6 +87,22 @@ SIMULATOR_INTERVAL_MS=3000
 - WebSockets need a **persistent** service — works on Render/Railway web
   services; does NOT work on serverless/edge functions.
 
+### Frontend on Vercel + API on Render/Railway (recommended split)
+
+Vercel **cannot** host the API — it is serverless and has no persistent
+WebSocket/process support. Deploy like this:
+
+1. **API → Render/Railway/Fly** (see settings above). Note the public URL,
+   e.g. `https://krikbuzz-api.onrender.com`.
+2. **Web → Vercel**:
+   - Root directory: `apps/web` (or repo root with framework Vite).
+   - Build: `npm install && npm run build` (from `apps/web`, or root
+     `npm run build -w apps/web`).
+   - Env var: `VITE_API_URL=https://krikbuzz-api.onrender.com`
+     (frontend calls it directly; `vercel.json` handles SPA routing).
+3. On the **API service**, set `WEB_ORIGIN=https://your-app.vercel.app`
+   (CORS + WebSocket origin allowlist, comma-separated for multiple).
+
 ### Manual checklist if "page unavailable"
 
 1. Check deploy logs for `startup_failed` — almost always `DATABASE_URL`

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BallMessage, WsServerMessage } from "@krikbuzz/shared";
+import { wsBase } from "./config";
 
 export type ConnStatus = "connecting" | "live" | "reconnecting" | "offline";
 
@@ -56,8 +57,7 @@ export function useMatchSocket(matchId: string) {
 
     const connect = () => {
       setStatus(attempt.current === 0 ? "connecting" : "reconnecting");
-      const proto = location.protocol === "https:" ? "wss" : "ws";
-      const ws = new WebSocket(`${proto}://${location.host}/ws?matchId=${matchId}&since=${lastSeq.current}`);
+      const ws = new WebSocket(`${wsBase()}/ws?matchId=${matchId}&since=${lastSeq.current}`);
       wsRef.current = ws;
 
       ws.onopen = () => {
