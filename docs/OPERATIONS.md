@@ -57,8 +57,50 @@ from Postgres.
 
 ## Deployment
 
-- API: any persistent Node host (NOT serverless functions — WebSockets are
-  long-lived). Run `prisma migrate deploy` + `db:seed` as release steps.
+The repo is an npm-workspaces monorepo — deploy from the **repo root** so
+`@krikbuzz/shared` resolves. Do not deploy `apps/api` as a standalone folder.
+
+### Required environment variables (API service)
+
+```
+DATABASE_URL=postgresql://user:pass@host:5432/dbname   # REQUIRED
+JWT_SECRET=<long random>                              # REQUIRED
+PORT=4000                                             # host usually injects PORT
+WEB_ORIGIN=https://your-frontend-domain
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=<strong>
+AI_PROVIDER=mock                                      # or gemini + GEMINI_API_KEY
+SIMULATOR_ENABLED=true
+SIMULATOR_INTERVAL_MS=3000
+```
+
+### Render / Railway / similar (Node web service)
+
+- **Root directory**: repo root (leave blank).
+- **Build command**: `npm install && npm run db:deploy -w apps/api`
+  (`prisma migrate deploy` applies migrations; `prisma` + `tsx` are runtime
+  deps so production installs include them).
+- **Start command**: `npm run start -w apps/api`
+  (tsx runs `src/index.ts`; `server.listen` binds all interfaces — no
+  `localhost` binding issue).
+- Seed runs automatically on boot (idempotent).
+- WebSockets need a **persistent** service — works on Render/Railway web
+  services; does NOT work on serverless/edge functions.
+
+### Manual checklist if "page unavailable"
+
+1. Check deploy logs for `startup_failed` — almost always `DATABASE_URL`
+   missing/unreachable or migrations not applied.
+2. Confirm `DATABASE_URL` uses the **external** connection string of your
+   managed Postgres (Render Postgres gives `EXTERNAL_CONNECTION_STRING` —
+   internal URLs only work inside the same private network).
+3. Confirm the service listens on the port the platform expects
+   (`PORT` env is honoured).
+4. Confirm you're not on a serverless platform that kills long-lived
+   processes/WebSockets.
+
+- API: any persistent Node host. `prisma migrate deploy` + auto-seed run on
+  boot. `tsx` and `prisma` are production dependencies for this reason.
 - Web: static build (`npm run build -w apps/web`) → Vercel/Netlify/nginx.
   Set `WEB_ORIGIN` to the deployed origin (CORS allowlist, comma-separated).
 - Use WSS in production; the same `/ws` path works behind proxies that
